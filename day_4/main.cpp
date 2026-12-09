@@ -1,10 +1,13 @@
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 #include <format>
+#include <cmath>
 
 /*
 Objective: 
@@ -49,29 +52,28 @@ bool is_incomplete_barcode(std::string line){
     return false;
 }
 
-char get_most_used_char(std::string line) {
-    char most_used;
+std::string get_present_chars(std::string line) {
+    std::string present_chars;
 
-    return most_used;
-}
-
-/*
-re-imagines the barcodes missing-letters in the most optimal way, as to use the least repetitions for its creation.
-*/
-std::string fill_barcode(std::string line){
-    if (is_incomplete_barcode(line)) {
-        // insert most used char or something (maybe try that and then try other ideas until the output of 'get_barcode_pattern(barcode)' is the smallest)
-        return "test1";
+    for (char c : line){
+        if (c != '?') {
+            present_chars += c;
+        }
     }
-    return line;
+    return present_chars;
+}
+int count_hidden_chars(std::string line) {
+    int hidden_chars = 0;
+    for (char c : line){
+        if (c == '?') {
+            hidden_chars++;
+        }
+    }
+    return hidden_chars;    
 }
 
 /*
-Creates a test_str out of the barcodes increasing substr & checks weather the barcode is a substring of it. 
-Ex: 
-barcode: rgbrgb, 
-test_str: rgbrgbrgbrgbrgb, 
-is_substr: true
+Used when theres a already working / filled barcode!
 */
 std::string get_barcode_pattern(std::string barcode){
     std::string pattern = "";
@@ -84,40 +86,88 @@ std::string get_barcode_pattern(std::string barcode){
         }
 
         if (pattern_test.find(barcode) != std::string::npos){
-            printf("used pattern: %s\n", pattern.c_str());
             return pattern;
         }
 
     }
-    return pattern;
+    return pattern; 
 }
 
-/*
-finds the repeating sequence and calcs the amount of repetitions needed, to re-create the OG-string.
-*/
-int get_barcode_instructions(std::string barcode) {
-    std::string pattern = get_barcode_pattern(barcode);
+std::string im_deeply_uncreative(std::string line){
+    std::string present_chars = get_present_chars(line);
+    std::string barcode = line;
 
-    std::string pattern_test = "";
-    for (int i=0; i<barcode.size(); i++){ // the pattern could be as long as the string itself, if the there isnt an actual pattern.
-        pattern_test.append(pattern);
-        if (pattern_test.find(barcode) != std::string::npos) {
-                return i;
+    printf("(debug of shame) current complexity: %i^%i \n", present_chars.size(), count_hidden_chars(line));
+    
+    std::string best_barcode = "";
+    int best_size = line.size();
+
+    for (int i=0; i<std::pow(present_chars.size(), count_hidden_chars(line)); i++){
+        barcode = line;
+        int zaehler = i;
+
+        for (char& c : barcode){
+            if (c == '?') {
+                c = present_chars[zaehler % present_chars.size()];
+                zaehler /= present_chars.size();
+            }
+        }
+
+        int curr_size =  get_barcode_pattern(barcode).size();
+        if (curr_size <= best_size) {
+            best_barcode = barcode;
+            best_size = curr_size;
         }
     }
 
-    return -1;
+    return best_barcode;
+}
+
+/*
+re-imagines the barcodes missing-letters in the most optimal way, as to use the least repetitions for its creation.
+used letters need to be already present in barcode
+*/
+/*
+Vorgehen
+Ex: ??bg ?v??
+1. bvbg
+Ex: o??v ???y
+1. ovyvo
+*/
+std::pair<std::string, int> fill_barcode(std::string line){
+    std::string barcode = "";
+    if (is_incomplete_barcode(line)) {
+        std::string present_chars = get_present_chars(line);
+        if (present_chars.size() == 0){ // if there arent any chars alr present.
+            for (int i=0; i<line.size(); i++){
+                barcode += 'r';
+            }
+        }else if (present_chars.size() == 1){ // if there is only one char alr present.
+            for (int i=0; i<line.size(); i++){
+                barcode += present_chars;
+            }
+        }else { // if we actually have to do work fml.
+            barcode = im_deeply_uncreative(line);
+        }
+        // insert most used char or something (maybe try that and then try other ideas until the output of 'get_barcode_pattern(barcode)' is the smallest)
+        return std::make_pair(barcode, get_barcode_pattern(barcode).size());
+    }
+    return std::make_pair(line, get_barcode_pattern(line).size());
 }
 
 int part_01(){
     std::vector<std::string> lines = get_lines("input_test.txt"); // sum sollte = 16 sein (3 + 2 + 5 + 4 + 1 + 1)
-    
-    for (std::string l : lines){
-        std::string barcode = fill_barcode(l);    
+    int required_instructions = 0;
 
-        printf("original: '%s', filled: %s, instructions: %i\n\n", l.c_str(), barcode.c_str(), get_barcode_instructions(barcode));
+    for (std::string l : lines){
+        std::pair<std::string, int> barcode_pair = fill_barcode(l);
+        std::string barcode = barcode_pair.first;    
+        int barcode_instructions = barcode_pair.second;
+        required_instructions += barcode_instructions;
+
+        printf("original: '%s', filled: %s, instructions: %i\n\n", l.c_str(), barcode.c_str(), barcode_instructions);
     }
-    return 0;
+    return required_instructions;
 }
 
 int main() {
