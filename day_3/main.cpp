@@ -96,9 +96,8 @@ bool rect_already_found(rectangle r, std::vector<rectangle> rectangles) {
     return false;
 }
 
-// stuck, because i cant seem to identify why my rectangles are counted twice (sometimes) and sometimes not counted at all.. new if-function didnt help...
 void part_02() {
-    std::vector<std::string> lines = get_lines("input_test.txt");
+    std::vector<std::string> lines = get_lines("input_part02.txt");
     std::vector<rectangle> rectangles;
     
     for (int i=0; i<lines.size(); i++) {
@@ -106,44 +105,32 @@ void part_02() {
 
         for (int j=0; j<line_a.size(); j++){
             if (line_a[j] == '#'){ // upper-left
-                //printf("(%i) j: # at %i\n", i, j);
 
-                for (int h=0; h<lines.size(); h++) { // alle anderen lines durchgucken
+                for (int h=i; h<lines.size(); h++) { // alle anderen lines durchgucken
                     std::vector<char> line_b(lines[h].begin(), lines[h].end());
 
                     for (int g=j+1; g<line_b.size(); g++){
                         if(line_b[g] == '#') { // upper-right
-                            //printf("    (%i) g: # at %i\n", h, g);
 
                             int x_distance = g-j;
                             int y_distance = h-i;
 
-                            //printf("        x_dist %i ; y_dist: %i \n", x_distance, y_distance);
+                            int line_pos_c = i + x_distance;
+                            int line_pos_d = h + x_distance;
+                            if(line_pos_c < 0 || line_pos_d < 0 || line_pos_c >= lines.size() || line_pos_d >= lines.size()){continue;}
 
-                            // if rect is rotated to the right: + y_dist
-                            // if rotateted towards the left: - y_dist
-                            // both options should be explored!
-
-                            int line_pos_c = i+x_distance; // bottom left
-                            int line_pos_d = h+x_distance; // bottom right
-                            if(line_pos_c < 0 || line_pos_d < 0 || line_pos_c >= lines.size() || line_pos_d >= lines.size()){continue;} // skips invalid lines (ex: -1, 6 etc in a 5x5 grid)
-
-                            int x_pos_c = j-y_distance;
-                            int x_pos_d = g-y_distance;
+                            int x_pos_c = j - y_distance;
+                            int x_pos_d = g - y_distance;
                             if(x_pos_c < 0 || x_pos_d < 0 || x_pos_c >= lines[line_pos_c].size() || x_pos_d >= lines[line_pos_d].size()){continue;}
-                            //printf("         x_c: %i, x_y: %i\n", x_pos_c, x_pos_d);
-
 
                             if (lines[line_pos_c][x_pos_c] == '#' && lines[line_pos_d][x_pos_d] == '#'){
                                 int a = j;
                                 int b = g;
                                 int c = x_pos_c;
                                 int d = x_pos_d;
+                                printf("RECT! at %i:%i, %i:%i, %i:%i, %i:%i \n", i, j, h, g, line_pos_c, x_pos_c, line_pos_d, x_pos_d);
                                 rectangle rect = {a,b,c,d};
-                                if(!rect_already_found(rect, rectangles)) {
-                                    rectangles.push_back(rect);
-                                    printf("RECT! at %i:%i, %i:%i, %i:%i, %i:%i \n", i, j, h, g, line_pos_c, x_pos_c, line_pos_d, x_pos_d);
-                                }
+                                rectangles.push_back(rect);
 
                             }
                         }
